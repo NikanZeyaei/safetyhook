@@ -28,4 +28,22 @@ static suite<"allocator"> allocator_tests = [] {
         expect(fourth_allocation.has_value());
         expect(eq(fourth_allocation->address(), third_allocation->address() + 64));
     };
+
+    "Destroying the allocator releases its memory"_test = [] {
+        uint8_t* address = nullptr;
+
+        {
+            const auto allocator = safetyhook::Allocator::create();
+            auto allocation = allocator->allocate(128);
+
+            expect(fatal(allocation.has_value()));
+
+            address = allocation->data();
+        }
+
+        // The block was unmapped: the query either reports a free region or no mapping at all.
+        const auto info = safetyhook::vm_query(address);
+
+        expect(!info.has_value() || info->is_free);
+    };
 };
